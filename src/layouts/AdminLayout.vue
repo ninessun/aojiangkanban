@@ -7,10 +7,13 @@
       </div>
       <nav class="menu">
         <router-link to="/company-need" class="menu-item">
-          <span class="icon">🏢</span> 企业需求
+          企业需求
         </router-link>
         <router-link to="/visit-log" class="menu-item">
-          <span class="icon">🤝</span> 专家走访
+          专家走访
+        </router-link>
+        <router-link to="/signed-project" class="menu-item">
+          签约项目
         </router-link>
       </nav>
     </aside>
@@ -101,7 +104,7 @@ export default {
   height: 64px;
   display: flex;
   align-items: center;
-  box-shadow: 0 1px 4px rgba(0,21,41,.08);
+  box-shadow: 0 1px 4px rgba(0, 21, 41, .08);
 }
 
 .header h1 {

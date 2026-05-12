@@ -15,8 +15,8 @@ const routes = [
     component: AdminLayout,
     children: [
       {
-        path: '', 
-        redirect: '/company-need' // 默认重定向到企业需求，或者你喜欢的首页
+        path: '',
+        redirect: '/company-need'
       },
       {
         path: 'company-need',
@@ -38,6 +38,17 @@ const routes = [
         path: 'visit-log/edit/:id?',
         name: 'GroupVisitEdit',
         component: GroupVisitEdit
+      },
+      // 新增签约项目路由
+      {
+        path: '/signed-project',
+        name: 'SignedProjectList',
+        component: () => import('@/views/SignedProjectList.vue')
+      },
+      {
+        path: '/signed-project/edit/:id?',
+        name: 'SignedProjectEdit',
+        component: () => import('@/views/SignedProjectEdit.vue')
       }
     ]
   }

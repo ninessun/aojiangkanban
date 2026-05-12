@@ -1,37 +1,43 @@
 <template>
   <div class="page-container">
-    <h2>{{ isEdit ? '编辑需求' : '新增需求' }}</h2>
+    <div class="header-bar">
+      <h2>{{ isEdit ? '编辑企业需求' : '新增企业需求' }}</h2>
+      <button class="btn-back" @click="$router.back()">返回</button>
+    </div>
+
+    <div v-if="loadingInit" class="loading">加载中...</div>
+    <div v-else-if="error" class="error">{{ error }}</div>
     
-    <form @submit.prevent="saveData" class="form">
-      <div class="form-item">
-        <label>需求类型 (need_type):</label>
-        <input 
-          v-model="form.need_type" 
-          placeholder="请输入需求类型" 
-          class="input-field"
-        />
-      </div>
+    <div v-else class="form-wrapper">
+      <form @submit.prevent="saveData" class="need-form">
+        <div class="form-item">
+          <label>需求类型<span class="required">*</span></label>
+          <input 
+            v-model="form.need_type" 
+            type="text" 
+            placeholder="请输入需求类型" 
+            required
+          />
+        </div>
 
-      <div class="form-item">
-        <label>企业编号 (company_num):</label>
-        <input 
-          v-model="form.company_num" 
-          placeholder="请输入企业编号" 
-          class="input-field"
-        />
-      </div>
+        <div class="form-item">
+          <label>企业编号<span class="required">*</span></label>
+          <input 
+            v-model="form.company_num" 
+            type="text" 
+            placeholder="请输入企业编号" 
+            required
+          />
+        </div>
 
-      <div class="form-actions">
-        <button type="submit" class="btn-primary" :disabled="saving">
-          {{ saving ? '保存中...' : '保存' }}
-        </button>
-        <button type="button" class="btn-default" @click="$router.back()">
-          取消
-        </button>
-      </div>
-      
-      <div v-if="error" class="error-msg">{{ error }}</div>
-    </form>
+        <div class="form-actions">
+          <button type="button" class="btn-cancel" @click="$router.back()">取消</button>
+          <button type="submit" class="btn-submit" :disabled="saving">
+            {{ saving ? '保存中...' : '保存' }}
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 </template>
 
@@ -46,34 +52,45 @@ export default {
         need_type: '',
         company_num: ''
       },
+      loadingInit: false,
       saving: false,
-      error: null
+      error: null,
+      isEdit: false,
+      itemId: null
     }
   },
-  computed: {
-    isEdit() {
-      return !!this.$route.params.id
-    }
-  },
-  async created() {
-    if (this.isEdit) {
+  created() {
+    const id = this.$route.params.id
+    if (id) {
+      this.isEdit = true
+      this.itemId = id
       this.fetchItem()
     }
   },
   methods: {
     async fetchItem() {
-      const id = this.$route.params.id
+      this.loadingInit = true
+      this.error = null
       try {
         const { data, error } = await supabase
           .from('kanban_company_need')
           .select('*')
-          .eq('id', id)
+          .eq('id', this.itemId)
           .single()
 
         if (error) throw error
-        this.form = { ...data }
+
+        if (data) {
+          this.form = {
+            need_type: data.need_type || '',
+            company_num: data.company_num || ''
+          }
+        }
       } catch (err) {
-        this.error = '获取数据失败: ' + err.message
+        console.error(err)
+        this.error = '加载数据失败: ' + err.message
+      } finally {
+        this.loadingInit = false
       }
     },
     async saveData() {
@@ -81,33 +98,36 @@ export default {
       this.error = null
       
       try {
-        let result
-        if (this.isEdit) {
-          // 更新
-          result = await supabase
-            .from('kanban_company_need')
-            .update({
-              need_type: this.form.need_type,
-              company_num: this.form.company_num
-            })
-            .eq('id', this.$route.params.id)
-        } else {
-          // 新增
-          result = await supabase
-            .from('kanban_company_need')
-            .insert([
-              {
-                need_type: this.form.need_type,
-                company_num: this.form.company_num
-              }
-            ])
+        const payload = {
+          need_type: this.form.need_type,
+          company_num: this.form.company_num
         }
 
-        if (result.error) throw result.error
+        let resultError
+
+        if (this.isEdit) {
+          // 更新
+          const { error } = await supabase
+            .from('kanban_company_need')
+            .update(payload)
+            .eq('id', this.itemId)
+          resultError = error
+        } else {
+          // 新增
+          const { error } = await supabase
+            .from('kanban_company_need')
+            .insert([payload])
+          resultError = error
+        }
+
+        if (resultError) throw resultError
         
-        this.$router.push('/')
+        // 提示成功并返回
+        this.$router.push('/') 
       } catch (err) {
+        console.error(err)
         this.error = '保存失败: ' + err.message
+        alert('保存失败: ' + err.message)
       } finally {
         this.saving = false
       }
@@ -122,51 +142,120 @@ export default {
   padding: 24px;
   border-radius: 4px;
   box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-  max-width: 600px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.header-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #e8e8e8;
+  padding-bottom: 16px;
+}
+
+.header-bar h2 {
+  margin: 0;
+  font-size: 20px;
+  color: #333;
+}
+
+.btn-back {
+  background: none;
+  border: none;
+  color: #1890ff;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.form-wrapper {
+  padding: 10px 0;
+}
+
+.need-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .form-item {
-  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .form-item label {
-  display: block;
-  margin-bottom: 8px;
   font-weight: 500;
+  color: #333;
+  font-size: 14px;
 }
 
-.input-field {
-  width: 100%;
+.required {
+  color: #ff4d4f;
+  margin-left: 4px;
+}
+
+.form-item input {
   padding: 8px 12px;
   border: 1px solid #d9d9d9;
   border-radius: 4px;
-  box-sizing: border-box;
+  font-size: 14px;
+  transition: all 0.3s;
+}
+
+.form-item input:focus {
+  border-color: #1890ff;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
 }
 
 .form-actions {
-  margin-top: 24px;
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }
 
-.btn-primary {
-  background-color: #1890ff;
-  color: white;
-  border: none;
+.btn-cancel {
   padding: 8px 16px;
-  border-radius: 4px;
-  cursor: pointer;
-  margin-right: 10px;
-}
-
-.btn-default {
-  background-color: #fff;
   border: 1px solid #d9d9d9;
+  background: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #666;
+}
+
+.btn-cancel:hover {
+  color: #1890ff;
+  border-color: #1890ff;
+}
+
+.btn-submit {
   padding: 8px 16px;
+  background: #1890ff;
+  color: #fff;
+  border: none;
   border-radius: 4px;
   cursor: pointer;
 }
 
-.error-msg {
+.btn-submit:hover {
+  background: #40a9ff;
+}
+
+.btn-submit:disabled {
+  background: #d9d9d9;
+  cursor: not-allowed;
+}
+
+.loading, .error {
+  text-align: center;
+  padding: 40px;
+  color: #999;
+}
+
+.error {
   color: #ff4d4f;
-  margin-top: 10px;
 }
 </style>

@@ -1,7 +1,7 @@
 <template>
   <div class="page-container">
     <div class="action-bar">
-      <button class="btn-primary" @click="$router.push('/edit')">
+      <button class="btn-primary" @click="$router.push('/company-need/edit')">
         + 新增需求
       </button>
       <button class="btn-default" @click="fetchData" :disabled="loading">
@@ -29,7 +29,7 @@
             <td>{{ item.company_num || '-' }}</td>
             <td>{{ formatDate(item.created_at) }}</td>
             <td>
-              <button class="btn-link" @click="$router.push(`/edit/${item.id}`)">编辑</button>
+              <button class="btn-link" @click="$router.push(`/company-need/edit/${item.id}`)">编辑</button>
               <button class="btn-link danger" @click="deleteItem(item.id)">删除</button>
             </td>
           </tr>
